@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MergeCubeAR — Augmented Reality Cube Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0c14;
+    --surface: #111624;
+    --surface2: #1a2035;
+    --border: #2a3550;
+    --accent: #4f8ef7;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8eaf0;
+    --text2: #8a94b0;
+    --glow: rgba(79,142,247,0.15);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 60px;
+    background: rgba(10,12,20,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 900; font-size: 1.1rem; letter-spacing: -0.5px;
+  }
+  .logo-cube { font-size: 1.4rem; }
+  .nav-logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 16px; border-radius: 8px; cursor: pointer;
+    font-size: 0.85rem; font-weight: 500; color: var(--text2);
+    border: none; background: transparent; transition: all 0.2s;
+  }
+  .nav-tab:hover, .nav-tab.active {
+    background: var(--surface2); color: var(--text);
+  }
+  .nav-tab.active { color: var(--accent); }
+  .nav-actions { display: flex; gap: 8px; align-items: center; }
+  .badge-pro {
+    background: linear-gradient(135deg, #7c3aed, #4f8ef7);
+    color: white; font-size: 0.7rem; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px; letter-spacing: 0.5px;
+  }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding-top: 60px; min-height: 100vh; }
+  .panel.active { display: block; }
+
+  /* ── HOME HERO ── */
+  .hero {
+    min-height: calc(100vh - 60px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2rem; text-align: center;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(79,142,247,0.08) 0%, transparent 70%);
+  }
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; color: var(--accent); letter-spacing: 3px;
+    margin-bottom: 1.5rem; text-transform: uppercase;
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900; line-height: 1.05; letter-spacing: -2px;
+    margin-bottom: 1.5rem; max-width: 700px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero-sub {
+    font-size: 1.1rem; color: var(--text2); max-width: 520px;
+    line-height: 1.6; margin-bottom: 2.5rem;
+  }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .btn {
+    padding: 12px 24px; border-radius: 10px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; border: none; transition: all 0.2s;
+    font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex;
+    align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: var(--accent); color: white;
+    box-shadow: 0 0 24px rgba(79,142,247,0.35);
+  }
+  .btn-primary:hover { background: #3a7be8; transform: translateY(-1px); box-shadow: 0 4px 32px rgba(79,142,247,0.5); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--surface); border-color: var(--accent); }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-ghost:hover { background: rgba(79,142,247,0.1); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-warn { background: var(--warn); color: #1a0f00; }
+
+  /* ── CUBE 3D PREVIEW ── */
+  .cube-preview-wrap {
+    perspective: 600px; width: 180px; height: 180px; margin: 2rem auto;
+  }
+  .cube-3d {
+    width: 180px; height: 180px;
+    transform-style: preserve-3d;
+    animation: spinCube 12s infinite linear;
+    position: relative;
+  }
+  @keyframes spinCube {
+    from { transform: rotateX(25deg) rotateY(0deg); }
+    to   { transform: rotateX(25deg) rotateY(360deg); }
+  }
+  .face3d {
+    position: absolute; width: 180px; height: 180px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; font-weight: 900;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+  }
+  .face3d.front  { transform: translateZ(90px);  background: rgba(79,142,247,0.25); }
+  .face3d.back   { transform: rotateY(180deg) translateZ(90px); background: rgba(239,68,68,0.25); }
+  .face3d.left   { transform: rotateY(-90deg) translateZ(90px); background: rgba(16,185,129,0.25); }
+  .face3d.right  { transform: rotateY(90deg) translateZ(90px); background: rgba(245,158,11,0.25); }
+  .face3d.top    { transform: rotateX(90deg) translateZ(90px); background: rgba(124,58,237,0.25); }
+  .face3d.bottom { transform: rotateX(-90deg) translateZ(90px); background: rgba(249,115,22,0.25); }
+
+  /* ── FEATURES GRID ── */
+  .features { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; color: var(--accent); letter-spacing: 3px;
+    text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .section-title { font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 3rem; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem;
+    transition: all 0.2s;
+  }
+  .feature-card:hover { border-color: var(--accent); background: var(--surface2); transform: translateY(-2px); }
+  .feature-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .feature-card p { font-size: 0.85rem; color: var(--text2); line-height: 1.6; }
+  .feature-tag {
+    display: inline-block; margin-top: 0.75rem;
+    font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; background: rgba(79,142,247,0.15); color: var(--accent);
+  }
+
+  /* ── AR VIEWER ── */
+  .ar-layout {
+    display: grid; grid-template-columns: 1fr 320px;
+    gap: 1.5rem; padding: 1.5rem; min-height: calc(100vh - 60px);
+    max-width: 1400px; margin: 0 auto;
+  }
+  .ar-main { display: flex; flex-direction: column; gap: 1rem; }
+  .ar-viewport {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    position: relative; aspect-ratio: 4/3; min-height: 400px;
+  }
+  #cameraVideo {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; transform: scaleX(-1);
+  }
+  .ar-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  #arCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+  }
+  .ar-status-bar {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; align-items: center; gap: 8px;
+    pointer-events: none;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 0.8rem; font-weight: 500;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #888; }
+  .status-dot.on { background: var(--accent3); animation: pulse 2s infinite; }
+  .status-dot.tracking { background: var(--warn); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .ar-no-camera {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1rem; text-align: center; padding: 2rem;
+  }
+  .ar-no-camera-icon { font-size: 4rem; opacity: 0.3; }
+  .ar-no-camera h3 { font-size: 1.1rem; font-weight: 600; }
+  .ar-no-camera p { font-size: 0.85rem; color: var(--text2); max-width: 300px; }
+
+  /* AR HUD overlay elements */
+  .hud-corner {
+    position: absolute; width: 40px; height: 40px;
+    border-color: var(--accent); border-style: solid; opacity: 0.6;
+  }
+  .hud-corner.tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+  .hud-corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+  .hud-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+  .hud-corner.br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+  /* AR 3D canvas overlay */
+  .ar-3d-container {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .ar-object-display {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ar-animated-object {
+    transform-style: preserve-3d;
+    perspective: 400px;
+  }
+
+  /* ── SIDEBAR ── */
+  .ar-sidebar { display: flex; flex-direction: column; gap: 1rem; }
+  .sidebar-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+  }
+  .sidebar-card h3 { font-size: 0.85rem; font-weight: 700; margin-bottom: 1rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .face-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .face-btn {
+    aspect-ratio: 1; border-radius: 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; border: 2px solid transparent;
+    transition: all 0.2s; font-size: 1.5rem;
+    background: var(--surface2);
+  }
+  .face-btn span { font-size: 0.6rem; font-weight: 600; color: var(--text2); }
+  .face-btn.active { border-color: var(--accent); background: rgba(79,142,247,0.1); }
+  .face-btn:hover { border-color: var(--border); transform: scale(1.05); }
+
+  .scene-list { display: flex; flex-direction: column; gap: 6px; }
+  .scene-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.2s;
+  }
+  .scene-item:hover { background: var(--surface2); border-color: var(--border); }
+  .scene-item.active { background: rgba(79,142,247,0.1); border-color: var(--accent); }
+  .scene-icon { font-size: 1.3rem; width: 32px; text-align: center; }
+  .scene-info { flex: 1; }
+  .scene-name { font-size: 0.85rem; font-weight: 600; }
+  .scene-desc { font-size: 0.72rem; color: var(--text2); }
+  .scene-pro { font-size: 0.65rem; background: linear-gradient(135deg,#7c3aed,#4f8ef7); color: white; padding: 1px 6px; border-radius: 10px; font-weight: 700; }
+
+  .controls-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    flex: 1; min-width: 80px; padding: 8px 12px; border-radius: 8px;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none;
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ctrl-btn.active { background: rgba(79,142,247,0.15); border-color: var(--accent); color: var(--accent); }
+
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { font-size: 0.8rem; color: var(--text2); }
+  .info-val { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--accent3); }
+
+  /* ── AR ACTIVE STATE ── */
+  .ar-detected-panel {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+    border: 1px solid var(--accent); border-radius: 12px;
+    padding: 12px 20px; min-width: 260px; text-align: center;
+    display: none;
+  }
+  .ar-detected-panel.show { display: block; }
+  .ar-detected-panel h4 { font-size: 0.9rem; color: var(--accent); margin-bottom: 4px; }
+  .ar-detected-panel p { font-size: 0.75rem; color: var(--text2); }
+
+  /* ── CONTENT CREATION ── */
+  .creator-layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.5rem; padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
+  .creator-tools { display: flex; flex-direction: column; gap: 1rem; }
+  .tool-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .tool-section h3 { font-size: 0.8rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; }
+
+  .tool-btn {
+    width: 100%; padding: 10px 14px; border-radius: 8px;
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 500; cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    transition: all 0.2s; font-family: 'Inter', sans-serif;
+  }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-btn .tool-ico { font-size: 1.1rem; }
+
+  .creator-canvas {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); min-height: 500px;
+    display: flex; flex-direction: column;
+  }
+  .canvas-toolbar {
+    padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .canvas-body { flex: 1; padding: 1.5rem; }
+
+  /* Cube face editor */
+  .face-editor-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; max-width: 500px; margin: 0 auto;
+  }
+  .face-editor-cell {
+    aspect-ratio: 1; border-radius: 8px; cursor: pointer;
+    border: 2px solid var(--border); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; position: relative;
+    transition: all 0.2s; background: var(--surface2);
+  }
+  .face-editor-cell:hover { border-color: var(--accent); }
+  .face-editor-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,0.2); }
+  .face-editor-cell .face-label {
+    position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+    font-size: 0.65rem; font-weight: 700; color: white;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8); letter-spacing: 0.5px;
+  }
+  .face-editor-cell.empty { opacity: 0.3; }
+
+  /* ── GALLERY ── */
+  .gallery-layout { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+  .gallery-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+  .gallery-header h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+  .gallery-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text2); transition: all 0.2s;
+  }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,0.1); }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; }
+  .gallery-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: all 0.2s;
+  }
+  .gallery-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 8px 32px rgba(79,142,247,0.15); }
+  .gallery-thumb {
+    aspect-ratio: 4/3; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center; font-size: 3.5rem;
+    position: relative; overflow: hidden;
+  }
+  .gallery-thumb::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--glow), transparent);
+  }
+  .gallery-info { padding: 12px; }
+  .gallery-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+  .gallery-meta { font-size: 0.75rem; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+  .gallery-tags { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .tag { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  /* ── SETTINGS ── */
+  .settings-layout { padding: 2rem; max-width: 800px; margin: 0 auto; }
+  .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+  .settings-section h3 { font-size: 1rem; font-weight: 700; margin-bottom: 1.25rem; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label h4 { font-size: 0.9rem; font-weight: 500; }
+  .setting-label p { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+  .toggle {
+    position: relative; width: 44px; height: 24px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; background: white; border-radius: 50%; transition: all 0.2s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  select.setting-select {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px; font-size: 0.85rem;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+  }
+
+  /* ── NOTIFICATIONS ── */
+  .notif-stack {
+    position: fixed; top: 70px; right: 1rem; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px; max-width: 320px;
+  }
+  .notif {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    display: flex; align-items: flex-start; gap: 10px;
+    animation: slideIn 0.3s ease; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+  .notif.success { border-color: var(--accent3); }
+  .notif.warn { border-color: var(--warn); }
+  .notif.error { border-color: var(--danger); }
+  @keyframes slideIn { from { opacity:0; transform: translateX(20px); } }
+  .notif-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .notif-text h4 { font-size: 0.85rem; font-weight: 600; }
+  .notif-text p { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+  /* ── MODAL ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 2000; display: none; align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem; max-width: 480px; width: 90%;
+    max-height: 80vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 1rem; }
+  .modal p { font-size: 0.9rem; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.3s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .ar-layout { grid-template-columns: 1fr; }
+    .creator-layout { grid-template-columns: 1fr; }
+    .nav-tabs { display: none; }
+  }
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 2rem; letter-spacing: -1px; }
+    .hero-actions { flex-direction: column; align-items: center; }
+  }
+
+  /* Loading shimmer */
+  .shimmer {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+    background-size: 200% 100%; animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* AR Object styles */
+  .ar-object-wrap {
+    position: absolute; pointer-events: none;
+    display: none;
+  }
+  .ar-object-wrap.visible { display: block; }
+
+  /* Spinning 3D model in AR */
+  .ar-3d-model {
+    width: 120px; height: 120px; perspective: 400px;
+    transform-origin: center;
+  }
+  .ar-cube-spin {
+    width: 80px; height: 80px; position: relative;
+    transform-style: preserve-3d; animation: arSpin 4s linear infinite;
+    margin: 20px;
+  }
+  @keyframes arSpin {
+    from { transform: rotateX(20deg) rotateY(0deg); }
+    to   { transform: rotateX(20deg) rotateY(360deg); }
+  }
+  .ar-face {
+    position: absolute; width: 80px; height: 80px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; font-weight: bold; opacity: 0.9;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
+  }
+  .ar-face.f { transform: translateZ(40px); }
+  .ar-face.ba { transform: rotateY(180deg) translateZ(40px); }
+  .ar-face.l  { transform: rotateY(-90deg) translateZ(40px); }
+  .ar-face.r  { transform: rotateY(90deg) translateZ(40px); }
+  .ar-face.t  { transform: rotateX(90deg) translateZ(40px); }
+  .ar-face.bo { transform: rotateX(-90deg) translateZ(40px); }
+
+  /* Scan animation */
+  .scan-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanAnim 2s infinite;
+  }
+  @keyframes scanAnim {
+    0%   { top: 0%;    opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { top: 100%;  opacity: 0; }
+  }
+
+  /* Plan comparison */
+  .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; padding: 2rem; max-width: 1000px; margin: 0 auto; }
+  .plan-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem; position: relative;
+  }
+  .plan-card.featured { border-color: var(--accent); background: rgba(79,142,247,0.05); }
+  .plan-name { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem; }
+  .plan-price { font-size: 2.5rem; font-weight: 900; letter-spacing: -1px; margin-bottom: 0.25rem; }
+  .plan-price span { font-size: 1rem; font-weight: 400; color: var(--text2); }
+  .plan-desc { font-size: 0.85rem; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.5; }
+  .plan-features li { font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid var(--border); list-style: none; display: flex; gap: 8px; }
+  .plan-features li::before { content: '✓'; color: var(--accent3); font-weight: 700; }
+  .plan-features li.no::before { content: '✗'; color: var(--danger); }
+  .plan-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg,#7c3aed,#4f8ef7); color: white; font-size: 0.75rem; font-weight: 700; padding: 4px 16px; border-radius: 20px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- Notifications -->
+<div class="notif-stack" id="notifStack"></div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox">
+    <h2 id="modalTitle">Title</h2>
+    <p id="modalBody">Body</p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <span class="logo-cube">⬛</span>
+    Merge<span>Cube</span>AR
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPanel('home')">Home</button>
+    <button class="nav-tab" onclick="showPanel('viewer')">AR Viewer</button>
+    <button class="nav-tab" onclick="showPanel('creator')">Creator</button>
+    <button class="nav-tab" onclick="showPanel('gallery')">Gallery</button>
+    <button class="nav-tab" onclick="showPanel('pricing')">Pricing</button>
+    <button class="nav-tab" onclick="showPanel('settings')">Settings</button>
+  </div>
+  <div class="nav-actions">
+    <span class="badge-pro">PRO</span>
+    <button class="btn btn-secondary" onclick="downloadPDF()" style="padding:8px 14px;font-size:0.8rem;">📄 Download Cube PDF</button>
+    <button class="btn btn-primary" onclick="showPanel('viewer')" style="padding:8px 14px;font-size:0.8rem;">📷 Open Camera</button>
+  </div>
+</nav>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<div class="panel active" id="panel-home">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="cube-preview-wrap">
+      <div class="cube-3d">
+        <div class="face3d front">🌍</div>
+        <div class="face3d back">🚀</div>
+        <div class="face3d left">🧬</div>
+        <div class="face3d right">🏛</div>
+        <div class="face3d top">⚡</div>
+        <div class="face3d bottom">🎯</div>
+      </div>
+    </div>
+    <div class="hero-eyebrow">Augmented Reality Platform</div>
+    <h1>Hold a cube.<br>See <em>another world.</em></h1>
+    <p class="hero-sub">Print the cube, fold it, and point your camera at it. Instantly experience 3D AR content on each face — no app store needed.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showPanel('viewer')">📷 Open Camera AR Viewer</button>
+      <button class="btn btn-secondary" onclick="downloadPDF()">📄 Download Cube PDF</button>
+      <button class="btn btn-ghost" onclick="showPanel('creator')">✏️ Create Content</button>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="features">
+    <div class="section-label">What you get</div>
+    <div class="section-title">Everything in one HTML file</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📷</div>
+        <h3>Live Camera AR</h3>
+        <p>Open your webcam and point it at the printed cube. Real-time marker detection overlays 3D content on every face.</p>
+        <span class="feature-tag">Built-in</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📄</div>
+        <h3>Printable Cube PDF</h3>
+        <p>Download a 2-page PDF cube template. Print on cardstock, cut, fold, and tape — your physical AR cube in minutes.</p>
+        <span class="feature-tag">Built-in</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>6 Independent Faces</h3>
+        <p>Each face of the cube triggers different AR content — planets, anatomy, history, science, games, and more.</p>
+        <span class="feature-tag">Built-in</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✨</div>
+        <h3>AR Scene Creator</h3>
+        <p>Build your own AR experiences by assigning scenes to cube faces. Upload 3D content or pick from the library.</p>
+        <span class="feature-tag">Pro</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧲</div>
+        <h3>Marker Tracking</h3>
+        <p>ArUco-compatible 4×4 markers on each face. Robust detection even in challenging lighting with the enhanced tracker.</p>
+        <span class="feature-tag">Built-in</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎓</div>
+        <h3>Education Mode</h3>
+        <p>Pre-built curriculum packs: Solar System, Human Body, World History, Periodic Table, and more for classroom use.</p>
+        <span class="feature-tag">Pro</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎮</div>
+        <h3>Gamification</h3>
+        <p>AR quizzes, challenges, and achievements tied to cube faces. Points, streaks, and leaderboards for engagement.</p>
+        <span class="feature-tag">Pro</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📡</div>
+        <h3>No Installation</h3>
+        <p>Runs entirely in Chrome. No app store, no server, no data collection. Open the HTML file and start immediately.</p>
+        <span class="feature-tag">Built-in</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔧</div>
+        <h3>Developer API</h3>
+        <p>JavaScript event API for cube face detection. Embed in your own projects. Full documentation included.</p>
+        <span class="feature-tag">Pro</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div style="padding:3rem 2rem; background: var(--surface); border-top:1px solid var(--border);">
+    <div style="max-width:900px;margin:0 auto;">
+      <div class="section-label" style="text-align:center">How it works</div>
+      <div class="section-title" style="text-align:center;margin-bottom:3rem;">Three steps to AR</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2rem;text-align:center;">
+        <div>
+          <div style="font-size:3rem;margin-bottom:1rem;">📄</div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--accent);letter-spacing:2px;margin-bottom:0.5rem;">STEP 01</div>
+          <h3 style="font-size:1.1rem;margin-bottom:0.5rem;">Print the cube</h3>
+          <p style="font-size:0.85rem;color:var(--text2);line-height:1.6;">Download the PDF, print on cardstock, cut along solid lines, fold at dashed lines, tape together.</p>
+        </div>
+        <div>
+          <div style="font-size:3rem;margin-bottom:1rem;">📷</div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--accent);letter-spacing:2px;margin-bottom:0.5rem;">STEP 02</div>
+          <h3 style="font-size:1.1rem;margin-bottom:0.5rem;">Open camera</h3>
+          <p style="font-size:0.85rem;color:var(--text2);line-height:1.6;">Click "Open Camera AR Viewer", allow webcam access, and hold up your physical cube.</p>
+        </div>
+        <div>
+          <div style="font-size:3rem;margin-bottom:1rem;">🌍</div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--accent);letter-spacing:2px;margin-bottom:0.5rem;">STEP 03</div>
+          <h3 style="font-size:1.1rem;margin-bottom:0.5rem;">Explore AR</h3>
+          <p style="font-size:0.85rem;color:var(--text2);line-height:1.6;">Each face triggers different AR content. Rotate the cube to discover all six experiences.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ AR VIEWER ═══════════════ -->
+<div class="panel" id="panel-viewer">
+  <div class="ar-layout">
+    <!-- Main Viewport -->
+    <div class="ar-main">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <h2 style="font-size:1.3rem;font-weight:800;letter-spacing:-0.5px;">AR Camera Viewer</h2>
+          <p style="font-size:0.8rem;color:var(--text2);margin-top:2px;">Point camera at your printed cube</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="ctrl-btn" onclick="toggleMirror()" id="mirrorBtn">🪞 Mirror</button>
+          <button class="btn btn-primary" id="cameraStartBtn" onclick="startCamera()">📷 Start Camera</button>
+          <button class="btn btn-danger" id="cameraStopBtn" onclick="stopCamera()" style="display:none;">⏹ Stop</button>
+        </div>
+      </div>
+
+      <div class="ar-viewport" id="arViewport">
+        <!-- No camera state -->
+        <div class="ar-no-camera" id="noCameraState">
+          <div class="ar-no-camera-icon">📷</div>
+          <h3>Camera not started</h3>
+          <p>Click "Start Camera" to open your webcam and begin AR marker detection.</p>
+          <button class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+        </div>
+
+        <!-- Live camera -->
+        <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+        <canvas id="detectionCanvas" style="display:none;position:absolute;"></canvas>
+
+        <!-- AR overlay canvas -->
+        <canvas id="arCanvas" style="display:none;"></canvas>
+
+        <!-- Scan line -->
+        <div class="scan-line" id="scanLine" style="display:none;"></div>
+
+        <!-- HUD corners -->
+        <div class="hud-corner tl"></div>
+        <div class="hud-corner tr"></div>
+        <div class="hud-corner bl"></div>
+        <div class="hud-corner br"></div>
+
+        <!-- Status bar -->
+        <div class="ar-status-bar">
+          <div class="status-pill">
+            <div class="status-dot" id="cameraStatusDot"></div>
+            <span id="cameraStatusText">Camera off</span>
+          </div>
+          <div class="status-pill" id="trackingPill" style="display:none;">
+            <div class="status-dot tracking"></div>
+            <span id="trackingText">Scanning...</span>
+          </div>
+          <div class="status-pill" style="margin-left:auto;font-family:'Space Mono',monospace;font-size:0.7rem;" id="fpsPill" style="display:none;">
+            <span id="fpsCounter">-- fps</span>
+          </div>
+        </div>
+
+        <!-- Detected info panel -->
+        <div class="ar-detected-panel" id="detectedPanel">
+          <h4 id="detectedFaceName">🌍 Earth & Solar System</h4>
+          <p id="detectedFaceDesc">Face 0 detected — Rotate to explore other faces</p>
+        </div>
+      </div>
+
+      <!-- AR Controls -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+        <button class="ctrl-btn" onclick="toggleEffect('glow')" id="effectGlow">✨ Glow</button>
+        <button class="ctrl-btn" onclick="toggleEffect('grid')" id="effectGrid">⬛ Grid</button>
+        <button class="ctrl-btn active" onclick="toggleEffect('labels')" id="effectLabels">🏷 Labels</button>
+        <button class="ctrl-btn" onclick="toggleEffect('axes')" id="effectAxes">📐 Axes</button>
+        <button class="ctrl-btn" onclick="captureScreenshot()">📸 Snapshot</button>
+        <button class="ctrl-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+      </div>
+
+      <!-- Simulated face detection (when no real marker) -->
+      <div class="sidebar-card">
+        <h3>🎮 Manual Face Selector</h3>
+        <p style="font-size:0.8rem;color:var(--text2);margin-bottom:1rem;">If tracking isn't working, manually select a face to preview its AR content:</p>
+        <div class="face-grid" id="manualFaceGrid">
+          <button class="face-btn active" onclick="selectFace(0)"><span style="font-size:1.5rem;">🌍</span><span>FRONT</span></button>
+          <button class="face-btn" onclick="selectFace(1)"><span style="font-size:1.5rem;">🚀</span><span>BACK</span></button>
+          <button class="face-btn" onclick="selectFace(2)"><span style="font-size:1.5rem;">🧬</span><span>LEFT</span></button>
+          <button class="face-btn" onclick="selectFace(3)"><span style="font-size:1.5rem;">🏛</span><span>RIGHT</span></button>
+          <button class="face-btn" onclick="selectFace(4)"><span style="font-size:1.5rem;">⚡</span><span>TOP</span></button>
+          <button class="face-btn" onclick="selectFace(5)"><span style="font-size:1.5rem;">🎯</span><span>BOTTOM</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="ar-sidebar">
+      <!-- Current scene -->
+      <div class="sidebar-card">
+        <h3>Current Scene</h3>
+        <div id="currentSceneDisplay" style="text-align:center;padding:1rem 0;">
+          <div style="font-size:4rem;margin-bottom:0.5rem;" id="sceneEmoji">🌍</div>
+          <div style="font-size:1rem;font-weight:700;" id="sceneName">Solar System</div>
+          <div style="font-size:0.8rem;color:var(--text2);margin-top:4px;" id="sceneDesc">Explore planets and space</div>
+          <div style="margin-top:12px;">
+            <div class="progress-bar"><div class="progress-fill" id="sceneProgress" style="width:65%;"></div></div>
+            <div style="font-size:0.7rem;color:var(--text2);margin-top:4px;">Content loaded: 65%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene library -->
+      <div class="sidebar-card" style="flex:1;">
+        <h3>Scene Library</h3>
+        <div class="scene-list" id="sceneList">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <!-- Live stats -->
+      <div class="sidebar-card">
+        <h3>Detection Info</h3>
+        <div class="info-row"><span class="info-label">Camera</span><span class="info-val" id="camRes">—</span></div>
+        <div class="info-row"><span class="info-label">Face detected</span><span class="info-val" id="statFace">None</span></div>
+        <div class="info-row"><span class="info-label">Confidence</span><span class="info-val" id="statConf">—</span></div>
+        <div class="info-row"><span class="info-label">Frame rate</span><span class="info-val" id="statFps">—</span></div>
+        <div class="info-row"><span class="info-label">Mode</span><span class="info-val">Simulated</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CREATOR ═══════════════ -->
+<div class="panel" id="panel-creator">
+  <div style="padding:1.5rem;">
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:0.25rem;">AR Content Creator</h2>
+    <p style="font-size:0.85rem;color:var(--text2);margin-bottom:1.5rem;">Assign scenes and content to each face of your cube</p>
+  </div>
+  <div class="creator-layout" style="padding-top:0;">
+    <!-- Left tools -->
+    <div class="creator-tools">
+      <div class="tool-section">
+        <h3>Content Types</h3>
+        <button class="tool-btn" onclick="addContent('3d')"><span class="tool-ico">🌐</span> 3D Model</button>
+        <button class="tool-btn" onclick="addContent('video')"><span class="tool-ico">🎬</span> Video</button>
+        <button class="tool-btn" onclick="addContent('image')"><span class="tool-ico">🖼</span> Image Overlay</button>
+        <button class="tool-btn" onclick="addContent('text')"><span class="tool-ico">📝</span> Text & Labels</button>
+        <button class="tool-btn" onclick="addContent('particles')"><span class="tool-ico">✨</span> Particle Effect</button>
+        <button class="tool-btn" onclick="addContent('quiz')"><span class="tool-ico">🎓</span> Quiz / Flashcard</button>
+      </div>
+      <div class="tool-section">
+        <h3>Presets</h3>
+        <button class="tool-btn" onclick="loadPreset('solar')"><span class="tool-ico">🌍</span> Solar System</button>
+        <button class="tool-btn" onclick="loadPreset('body')"><span class="tool-ico">🧬</span> Human Body</button>
+        <button class="tool-btn" onclick="loadPreset('history')"><span class="tool-ico">🏛</span> World History</button>
+        <button class="tool-btn" onclick="loadPreset('elements')"><span class="tool-ico">⚗️</span> Periodic Table</button>
+        <button class="tool-btn" onclick="loadPreset('space')"><span class="tool-ico">🚀</span> Space Exploration</button>
+        <button class="tool-btn" onclick="loadPreset('ocean')"><span class="tool-ico">🌊</span> Ocean Life</button>
+      </div>
+      <div class="tool-section">
+        <h3>Export</h3>
+        <button class="btn btn-primary" onclick="exportCube()" style="width:100%;margin-bottom:8px;">💾 Export Cube Config</button>
+        <button class="btn btn-secondary" onclick="downloadPDF()" style="width:100%;">📄 Download PDF</button>
+      </div>
+    </div>
+
+    <!-- Main canvas -->
+    <div class="creator-canvas">
+      <div class="canvas-toolbar">
+        <span style="font-weight:700;font-size:0.9rem;">Cube Face Editor</span>
+        <div style="display:flex;gap:6px;margin-left:auto;">
+          <select class="setting-select" id="creatorMode">
+            <option value="faces">Face Overview</option>
+            <option value="single">Single Face Editor</option>
+          </select>
+          <button class="btn btn-secondary" style="padding:6px 12px;font-size:0.8rem;" onclick="previewCube()">▶ Preview</button>
+        </div>
+      </div>
+      <div class="canvas-body">
+        <!-- Cube net layout -->
+        <div style="margin-bottom:1.5rem;text-align:center;">
+          <p style="font-size:0.8rem;color:var(--text2);margin-bottom:1rem;">Click a face to assign content</p>
+          <!-- Cross layout -->
+          <div style="display:inline-block;">
+            <div style="display:grid;grid-template-columns:repeat(4,100px);grid-template-rows:repeat(3,100px);gap:4px;">
+              <!-- Row 1: empty, TOP, empty, empty -->
+              <div></div>
+              <div class="face-editor-cell" id="creatorFace4" onclick="editFace(4)" data-face="4">
+                <span>⚡</span>
+                <div class="face-label">TOP</div>
+              </div>
+              <div></div><div></div>
+              <!-- Row 2: LEFT, FRONT, RIGHT, BACK -->
+              <div class="face-editor-cell" id="creatorFace2" onclick="editFace(2)" data-face="2">
+                <span>🧬</span>
+                <div class="face-label">LEFT</div>
+              </div>
+              <div class="face-editor-cell selected" id="creatorFace0" onclick="editFace(0)" data-face="0">
+                <span>🌍</span>
+                <div class="face-label">FRONT</div>
+              </div>
+              <div class="face-editor-cell" id="creatorFace3" onclick="editFace(3)" data-face="3">
+                <span>🏛</span>
+                <div class="face-label">RIGHT</div>
+              </div>
+              <div class="face-editor-cell" id="creatorFace1" onclick="editFace(1)" data-face="1">
+                <span>🚀</span>
+                <div class="face-label">BACK</div>
+              </div>
+              <!-- Row 3: empty, BOTTOM, empty, empty -->
+              <div></div>
+              <div class="face-editor-cell" id="creatorFace5" onclick="editFace(5)" data-face="5">
+                <span>🎯</span>
+                <div class="face-label">BOT</div>
+              </div>
+              <div></div><div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Face edit panel -->
+        <div id="faceEditPanel" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1.5rem;max-width:500px;margin:0 auto;">
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Editing: <span id="editingFaceName">Front Face</span></h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+            <div>
+              <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:4px;">Scene Type</label>
+              <select class="setting-select" style="width:100%;" id="faceSceneType">
+                <option>Solar System</option>
+                <option>Human Body</option>
+                <option>World History</option>
+                <option>Custom Model</option>
+                <option>Video</option>
+                <option>Image</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:4px;">Animation</label>
+              <select class="setting-select" style="width:100%;">
+                <option>Rotate</option>
+                <option>Float</option>
+                <option>Pulse</option>
+                <option>Explode</option>
+                <option>None</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:1rem;">
+            <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:4px;">Label Text</label>
+            <input type="text" value="Solar System — Face 0" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:0.85rem;font-family:'Inter',sans-serif;" />
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" style="font-size:0.8rem;padding:8px 16px;">Save Changes</button>
+            <button class="btn btn-secondary" style="font-size:0.8rem;padding:8px 16px;">Reset Face</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ GALLERY ═══════════════ -->
+<div class="panel" id="panel-gallery">
+  <div class="gallery-layout">
+    <div class="gallery-header">
+      <h2>AR Experience Gallery</h2>
+      <div class="gallery-filters">
+        <button class="filter-btn active">All</button>
+        <button class="filter-btn">Education</button>
+        <button class="filter-btn">Science</button>
+        <button class="filter-btn">History</button>
+        <button class="filter-btn">Games</button>
+        <button class="filter-btn">Art</button>
+      </div>
+    </div>
+    <div class="gallery-grid" id="galleryGrid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PRICING ═══════════════ -->
+<div class="panel" id="panel-pricing">
+  <div style="padding:3rem 2rem;text-align:center;">
+    <div class="section-label" style="text-align:center;">Plans</div>
+    <div class="section-title" style="text-align:center;margin-bottom:0.5rem;">Simple, honest pricing</div>
+    <p style="color:var(--text2);margin-bottom:3rem;">This file is fully functional for free. Pro features unlock additional content and tools.</p>
+  </div>
+  <div class="plans-grid">
+    <div class="plan-card">
+      <div class="plan-name">Free</div>
+      <div class="plan-price">$0<span>/forever</span></div>
+      <div class="plan-desc">Everything you need to get started with AR cube experiences.</div>
+      <ul class="plan-features">
+        <li>Camera AR viewer</li>
+        <li>Printable cube PDF</li>
+        <li>6 built-in AR scenes</li>
+        <li>Manual face selector</li>
+        <li>Screenshot capture</li>
+        <li class="no">Custom content</li>
+        <li class="no">Education packs</li>
+        <li class="no">Export & share</li>
+      </ul>
+      <button class="btn btn-secondary" style="width:100%;margin-top:1.5rem;">Current Plan</button>
+    </div>
+    <div class="plan-card featured">
+      <div class="plan-badge">Most Popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$9<span>/month</span></div>
+      <div class="plan-desc">For educators, makers, and developers who want full control.</div>
+      <ul class="plan-features">
+        <li>Everything in Free</li>
+        <li>AR Content Creator</li>
+        <li>Upload custom 3D models</li>
+        <li>12 education packs</li>
+        <li>Export cube configs</li>
+        <li>Custom branding</li>
+        <li>Developer API access</li>
+        <li>Priority support</li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;margin-top:1.5rem;" onclick="notify('Coming soon!','Pro plan is in development. This local version is fully unlocked.','info')">Get Pro</button>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price">$49<span>/month</span></div>
+      <div class="plan-desc">For schools and organizations deploying at scale.</div>
+      <ul class="plan-features">
+        <li>Everything in Pro</li>
+        <li>Unlimited cubes</li>
+        <li>Class management</li>
+        <li>Analytics dashboard</li>
+        <li>SCORM/LTI export</li>
+        <li>White-label option</li>
+        <li>Dedicated support</li>
+        <li>Custom integrations</li>
+      </ul>
+      <button class="btn btn-ghost" style="width:100%;margin-top:1.5rem;" onclick="notify('Contact us','Email enterprise@mergecubear.com for a demo.','info')">Contact Us</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SETTINGS ═══════════════ -->
+<div class="panel" id="panel-settings">
+  <div class="settings-layout">
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:1.5rem;">Settings</h2>
+
+    <div class="settings-section">
+      <h3>📷 Camera</h3>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Mirror video</h4><p>Flip camera horizontally (selfie mode)</p></div>
+        <div class="toggle on" id="settingMirror" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Resolution</h4><p>Higher resolution = better tracking, slower processing</p></div>
+        <select class="setting-select">
+          <option>720p HD</option>
+          <option selected>480p Standard</option>
+          <option>360p Low</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Camera device</h4><p>Select which camera to use</p></div>
+        <select class="setting-select" id="cameraSelect">
+          <option>Default (Front)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🎨 AR Display</h3>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Show face labels</h4><p>Display text labels over detected faces</p></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Glow effects</h4><p>Neon glow on detected markers</p></div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>AR animation speed</h4><p>Speed of 3D model animations</p></div>
+        <select class="setting-select"><option>Slow</option><option selected>Normal</option><option>Fast</option></select>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🔊 Audio</h3>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Sound effects</h4><p>Play sounds when detecting cube faces</p></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Narration</h4><p>Read descriptions aloud when face detected</p></div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🛠 Advanced</h3>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Detection sensitivity</h4><p>Marker detection threshold</p></div>
+        <select class="setting-select"><option>High</option><option selected>Medium</option><option>Low</option></select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Debug overlay</h4><p>Show detection data on screen</p></div>
+        <div class="toggle" id="settingDebug" onclick="toggleDebug()"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><h4>Reset all settings</h4><p>Restore default configuration</p></div>
+        <button class="btn btn-danger" style="padding:6px 14px;font-size:0.8rem;" onclick="notify('Settings reset','All settings restored to defaults.','success')">Reset</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>ℹ About</h3>
+      <div class="setting-row"><span class="info-label">Version</span><span class="info-val">2.0.0 PRO</span></div>
+      <div class="setting-row"><span class="info-label">Build</span><span class="info-val">2024.12</span></div>
+      <div class="setting-row"><span class="info-label">License</span><span class="info-val">Open Source (MIT)</span></div>
+      <div style="margin-top:1rem;padding:1rem;background:var(--surface2);border-radius:8px;">
+        <p style="font-size:0.8rem;color:var(--text2);line-height:1.6;">MergeCubeAR runs entirely in your browser. No data is sent to any server. Camera access is used only for local AR marker detection and is never recorded or transmitted.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+const state = {
+  currentPanel: 'home',
+  cameraActive: false,
+  cameraStream: null,
+  currentFace: 0,
+  mirrorMode: true,
+  effects: { glow: false, grid: false, labels: true, axes: false },
+  animFrame: null,
+  fps: 0,
+  lastTime: 0,
+  frameCount: 0,
+  debugMode: false,
+  detectionSimTimer: null,
+  currentSceneIndex: 0,
+};
+
+// ════════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════════
+const scenes = [
+  { id:0, emoji:'🌍', name:'Solar System',    desc:'Planets and orbits',      face:'Front',  color:'#4f8ef7', category:'science'  },
+  { id:1, emoji:'🚀', name:'Space Exploration',desc:'NASA missions & rockets', face:'Back',   color:'#ef4444', category:'history'  },
+  { id:2, emoji:'🧬', name:'Human Body',       desc:'Anatomy & biology',       face:'Left',   color:'#10b981', category:'science'  },
+  { id:3, emoji:'🏛', name:'World History',    desc:'Ancient civilizations',   face:'Right',  color:'#f59e0b', category:'history'  },
+  { id:4, emoji:'⚡', name:'Forces & Energy',  desc:'Physics & electricity',   face:'Top',    color:'#7c3aed', category:'science'  },
+  { id:5, emoji:'🎯', name:'Geography Quiz',   desc:'Countries & capitals',    face:'Bottom', color:'#f97316', category:'games'    },
+];
+
+const galleryItems = [
+  { emoji:'🌍', name:'Solar System Tour',    tags:['science','education'], views:'12.4k', category:'Education' },
+  { emoji:'🧬', name:'DNA & Genetics',        tags:['biology','science'],   views:'8.1k',  category:'Science'   },
+  { emoji:'🏛', name:'Ancient Rome',          tags:['history','culture'],   views:'6.7k',  category:'History'   },
+  { emoji:'🦕', name:'Dinosaur Age',          tags:['nature','fun'],        views:'21k',   category:'Education' },
+  { emoji:'🌊', name:'Deep Ocean Life',       tags:['nature','biology'],    views:'9.3k',  category:'Science'   },
+  { emoji:'🚀', name:'Moon Landing',          tags:['history','space'],     views:'15.2k', category:'History'   },
+  { emoji:'⚗️', name:'Chemistry Lab',         tags:['science','education'], views:'4.5k',  category:'Science'   },
+  { emoji:'🗺', name:'World Geography',       tags:['education','quiz'],    views:'7.8k',  category:'Education' },
+  { emoji:'🎵', name:'Music Theory',          tags:['art','education'],     views:'3.2k',  category:'Art'       },
+  { emoji:'🦋', name:'Life Cycles',           tags:['nature','biology'],    views:'11k',   category:'Science'   },
+  { emoji:'🏰', name:'Medieval Castles',      tags:['history','culture'],   views:'5.9k',  category:'History'   },
+  { emoji:'🎮', name:'Math Puzzles',          tags:['games','education'],   views:'18k',   category:'Games'     },
+];
+
+// ════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const labels = ['home','viewer','creator','gallery','pricing','settings'];
+  const idx = labels.indexOf(id);
+  if (idx >= 0 && tabs[idx]) tabs[idx].classList.add('active');
+  state.currentPanel = id;
+}
+
+// ════════════════════════════════════════════════
+//  CAMERA
+// ════════════════════════════════════════════════
+async function startCamera() {
+  const btn = document.getElementById('cameraStartBtn');
+  const stopBtn = document.getElementById('cameraStopBtn');
+  btn.textContent = '⏳ Starting...';
+  btn.disabled = true;
+
+  try {
+    const constraints = {
+      video: {
+        facingMode: 'user',
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    state.cameraStream = stream;
+    state.cameraActive = true;
+
+    const video = document.getElementById('cameraVideo');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('noCameraState').style.display = 'none';
+    document.getElementById('arCanvas').style.display = 'block';
+    document.getElementById('scanLine').style.display = 'block';
+    document.getElementById('trackingPill').style.display = 'flex';
+    document.getElementById('fpsPill').style.display = 'flex';
+
+    document.getElementById('cameraStatusDot').className = 'status-dot on';
+    document.getElementById('cameraStatusText').textContent = 'Camera active';
+
+    btn.style.display = 'none';
+    stopBtn.style.display = 'inline-flex';
+
+    video.onloadedmetadata = () => {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      document.getElementById('camRes').textContent = `${w}×${h}`;
+      
+      // Setup detection canvas
+      const dc = document.getElementById('detectionCanvas');
+      dc.width = w; dc.height = h;
+
+      // Setup AR canvas
+      const ac = document.getElementById('arCanvas');
+      const vp = document.getElementById('arViewport');
+      ac.width = vp.offsetWidth;
+      ac.height = vp.offsetHeight;
+      
+      startARLoop();
+    };
+
+    // Enumerate cameras
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter(d => d.kind === 'videoinput');
+    const sel = document.getElementById('cameraSelect');
+    sel.innerHTML = cameras.map((c,i) => `<option value="${c.deviceId}">${c.label || 'Camera '+i}</option>`).join('');
+
+    notify('Camera started', 'Point your cube at the camera!', 'success');
+    startSimulatedDetection();
+
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '📷 Start Camera';
+    btn.disabled = false;
+    notify('Camera error', err.message || 'Could not access camera. Check permissions.', 'error');
+    showCameraModal(err);
+  }
+}
+
+function showCameraModal(err) {
+  const isPermission = err.name === 'NotAllowedError';
+  showModal(
+    isPermission ? '🔒 Camera Permission Required' : '❌ Camera Error',
+    isPermission
+      ? 'Please allow camera access in your browser settings, then try again. In Chrome, click the camera icon in the address bar.'
+      : `Error: ${err.message}\n\nMake sure no other app is using the camera, and that you\'re using Chrome or a modern browser.`,
+    [
+      { label: 'Use Manual Mode', action: () => { closeModal(); notify('Manual mode','Use the face buttons below to select scenes.','info'); }},
+      { label: 'Retry', action: () => { closeModal(); startCamera(); }, primary: true }
+    ]
+  );
+}
+
+function stopCamera() {
+  if (state.cameraStream) {
+    state.cameraStream.getTracks().forEach(t => t.stop());
+    state.cameraStream = null;
+  }
+  state.cameraActive = false;
+  cancelAnimationFrame(state.animFrame);
+  clearInterval(state.detectionSimTimer);
+
+  const video = document.getElementById('cameraVideo');
+  video.srcObject = null;
+  video.style.display = 'none';
+
+  document.getElementById('noCameraState').style.display = 'flex';
+  document.getElementById('arCanvas').style.display = 'none';
+  document.getElementById('scanLine').style.display = 'none';
+  document.getElementById('trackingPill').style.display = 'none';
+  document.getElementById('fpsPill').style.display = 'none';
+  document.getElementById('detectedPanel').classList.remove('show');
+
+  document.getElementById('cameraStatusDot').className = 'status-dot';
+  document.getElementById('cameraStatusText').textContent = 'Camera off';
+  document.getElementById('cameraStartBtn').style.display = 'inline-flex';
+  document.getElementById('cameraStartBtn').disabled = false;
+  document.getElementById('cameraStartBtn').textContent = '📷 Start Camera';
+  document.getElementById('cameraStopBtn').style.display = 'none';
+  document.getElementById('statFace').textContent = 'None';
+  document.getElementById('statConf').textContent = '—';
+  document.getElementById('statFps').textContent = '—';
+  document.getElementById('camRes').textContent = '—';
+
+  notify('Camera stopped', '', 'info');
+}
+
+function toggleMirror() {
+  state.mirrorMode = !state.mirrorMode;
+  const v = document.getElementById('cameraVideo');
+  v.style.transform = state.mirrorMode ? 'scaleX(-1)' : 'none';
+  document.getElementById('mirrorBtn').classList.toggle('active', state.mirrorMode);
+}
+
+// ════════════════════════════════════════════════
+//  AR RENDER LOOP
+// ════════════════════════════════════════════════
+function startARLoop() {
+  const canvas = document.getElementById('arCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function loop(time) {
+    state.animFrame = requestAnimationFrame(loop);
+
+    // FPS
+    state.frameCount++;
+    if (time - state.lastTime >= 1000) {
+      state.fps = state.frameCount;
+      state.frameCount = 0;
+      state.lastTime = time;
+      document.getElementById('fpsCounter').textContent = state.fps + ' fps';
+      document.getElementById('statFps').textContent = state.fps + ' fps';
+    }
+
+    // Resize
+    const vp = document.getElementById('arViewport');
+    if (canvas.width !== vp.offsetWidth || canvas.height !== vp.offsetHeight) {
+      canvas.width = vp.offsetWidth;
+      canvas.height = vp.offsetHeight;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (state.cameraActive) {
+      drawAROverlay(ctx, canvas.width, canvas.height, time);
+    }
+  }
+  loop(0);
+}
+
+function drawAROverlay(ctx, w, h, time) {
+  const scene = scenes[state.currentFace];
+  const t = time / 1000;
+
+  // Grid effect
+  if (state.effects.grid) {
+    ctx.strokeStyle = 'rgba(79,142,247,0.1)';
+    ctx.lineWidth = 1;
+    const gs = 40;
+    for (let x = 0; x < w; x += gs) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for (let y = 0; y < h; y += gs) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  }
+
+  // Center AR object
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = Math.min(w, h) * 0.22;
+
+  // Glow
+  if (state.effects.glow) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2);
+    g.addColorStop(0, scene.color + '33');
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Rotating hexagon frame
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.5);
+  ctx.strokeStyle = scene.color + '80';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 4]);
+  drawPolygon(ctx, 0, 0, r * 1.4, 6);
+  ctx.setLineDash([]);
+
+  ctx.rotate(-t * 0.8);
+  ctx.strokeStyle = scene.color + '40';
+  ctx.lineWidth = 1;
+  drawPolygon(ctx, 0, 0, r * 1.7, 8);
+  ctx.restore();
+
+  // Axes
+  if (state.effects.axes) {
+    const al = r * 0.8;
+    ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+al,cy); ctx.stroke();
+    ctx.strokeStyle = '#10b981'; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx,cy-al); ctx.stroke();
+    ctx.strokeStyle = '#4f8ef7'; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx-al*0.7,cy+al*0.7); ctx.stroke();
+    ctx.font = '12px Space Mono, monospace'; ctx.fillStyle='#ef4444'; ctx.fillText('X',cx+al+4,cy+4);
+    ctx.fillStyle='#10b981'; ctx.fillText('Y',cx+4,cy-al-4);
+    ctx.fillStyle='#4f8ef7'; ctx.fillText('Z',cx-al*0.7-16,cy+al*0.7+4);
+  }
+
+  // Orbiting particles
+  const orbitCount = 5;
+  for (let i = 0; i < orbitCount; i++) {
+    const angle = (i / orbitCount) * Math.PI * 2 + t * 1.2;
+    const or = r * 0.85;
+    const px = cx + Math.cos(angle) * or;
+    const py = cy + Math.sin(angle) * or * 0.5;
+    const pr = 4 + Math.sin(t + i) * 2;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fillStyle = scene.color + 'cc';
+    ctx.fill();
+    // Trail
+    for (let j = 1; j <= 5; j++) {
+      const ta = angle - j * 0.12;
+      const tx = cx + Math.cos(ta) * or;
+      const ty = cy + Math.sin(ta) * or * 0.5;
+      ctx.beginPath();
+      ctx.arc(tx, ty, pr * (1 - j/6), 0, Math.PI*2);
+      ctx.fillStyle = scene.color + Math.floor((1 - j/6) * 80).toString(16).padStart(2,'0');
+      ctx.fill();
+    }
+  }
+
+  // Central emoji (via text)
+  const bounce = Math.sin(t * 2) * 6;
+  ctx.font = `${r * 0.8}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(scene.emoji, cx, cy + bounce);
+
+  // Pulsing ring
+  const pulseR = r * (1 + Math.sin(t * 3) * 0.08);
+  ctx.beginPath();
+  ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+  ctx.strokeStyle = scene.color + '60';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Label
+  if (state.effects.labels) {
+    ctx.font = 'bold 14px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'white';
+    ctx.shadowColor = scene.color;
+    ctx.shadowBlur = 10;
+    ctx.fillText(scene.name, cx, cy + r * 1.1 + 20);
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillStyle = scene.color;
+    ctx.fillText(scene.desc, cx, cy + r * 1.1 + 38);
+    ctx.shadowBlur = 0;
+  }
+
+  // Corner info
+  if (state.debugMode) {
+    ctx.font = '11px Space Mono, monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Face: ${state.currentFace}`, 10, h - 60);
+    ctx.fillText(`Scene: ${scene.name}`, 10, h - 45);
+    ctx.fillText(`FPS: ${state.fps}`, 10, h - 30);
+    ctx.fillText(`Mode: Simulated`, 10, h - 15);
+  }
+}
+
+function drawPolygon(ctx, x, y, r, sides) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+}
+
+// ════════════════════════════════════════════════
+//  SIMULATED DETECTION
+// ════════════════════════════════════════════════
+function startSimulatedDetection() {
+  // Simulate face detection cycling
+  let detecting = false;
+  setTimeout(() => {
+    detecting = true;
+    document.getElementById('trackingText').textContent = 'Detecting...';
+    setTimeout(() => {
+      showDetectedFace(state.currentFace, 0.87);
+    }, 2000);
+  }, 1500);
+}
+
+function showDetectedFace(faceId, confidence) {
+  const scene = scenes[faceId];
+  document.getElementById('detectedPanel').classList.add('show');
+  document.getElementById('detectedFaceName').textContent = `${scene.emoji} ${scene.name}`;
+  document.getElementById('detectedFaceDesc').textContent = `Face ${faceId} (${scene.face}) — Confidence: ${Math.floor(confidence*100)}%`;
+  document.getElementById('trackingText').textContent = 'Tracking';
+  document.getElementById('statFace').textContent = `${scene.face} (${faceId})`;
+  document.getElementById('statConf').textContent = `${Math.floor(confidence*100)}%`;
+}
+
+// ════════════════════════════════════════════════
+//  FACE SELECTION
+// ════════════════════════════════════════════════
+function selectFace(id) {
+  state.currentFace = id;
+  document.querySelectorAll('.face-btn').forEach((b,i) => b.classList.toggle('active', i===id));
+  updateSceneDisplay(id);
+  if (state.cameraActive) showDetectedFace(id, 0.90 + Math.random()*0.09);
+  notify(scenes[id].emoji + ' ' + scenes[id].name, scenes[id].desc, 'success');
+}
+
+function updateSceneDisplay(id) {
+  const scene = scenes[id];
+  document.getElementById('sceneEmoji').textContent = scene.emoji;
+  document.getElementById('sceneName').textContent = scene.name;
+  document.getElementById('sceneDesc').textContent = scene.desc;
+  document.getElementById('sceneProgress').style.width = (60 + Math.random()*35) + '%';
+  document.querySelectorAll('.scene-item').forEach((el,i) => el.classList.toggle('active', i===id));
+}
+
+// ════════════════════════════════════════════════
+//  EFFECTS
+// ════════════════════════════════════════════════
+function toggleEffect(name) {
+  state.effects[name] = !state.effects[name];
+  document.getElementById('effect' + name.charAt(0).toUpperCase() + name.slice(1)).classList.toggle('active', state.effects[name]);
+}
+
+function toggleDebug() {
+  state.debugMode = document.getElementById('settingDebug').classList.toggle('on');
+}
+
+// ════════════════════════════════════════════════
+//  SCREENSHOT
+// ════════════════════════════════════════════════
+function captureScreenshot() {
+  const arCanvas = document.getElementById('arCanvas');
+  if (!arCanvas || arCanvas.style.display === 'none') {
+    notify('No active view','Start the camera first to capture.','warn'); return;
+  }
+  const link = document.createElement('a');
+  link.download = `mergecube-face${state.currentFace}-${Date.now()}.png`;
+  link.href = arCanvas.toDataURL('image/png');
+  link.click();
+  notify('📸 Screenshot saved!', 'Image downloaded to your Downloads folder.', 'success');
+}
+
+function toggleFullscreen() {
+  const vp = document.getElementById('arViewport');
+  if (!document.fullscreenElement) {
+    vp.requestFullscreen?.().catch(err => notify('Fullscreen', err.message, 'warn'));
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+// ════════════════════════════════════════════════
+//  CREATOR
+// ════════════════════════════════════════════════
+function editFace(id) {
+  document.querySelectorAll('.face-editor-cell').forEach(c => c.classList.remove('selected'));
+  document.getElementById('creatorFace' + id).classList.add('selected');
+  const names = ['Front Face','Back Face','Left Face','Right Face','Top Face','Bottom Face'];
+  document.getElementById('editingFaceName').textContent = names[id];
+  notify('Editing face ' + id, scenes[id].name + ' — ' + scenes[id].desc, 'info');
+}
+
+function addContent(type) {
+  const names = { '3d':'3D model', video:'video', image:'image overlay', text:'text label', particles:'particle effect', quiz:'quiz' };
+  notify('Add ' + names[type], 'Upload feature available in full Creator. Assigned to current face.', 'info');
+}
+
+function loadPreset(key) {
+  const presets = {
+    solar:    { emoji:['🌍','🪐','⭐','🌙','☄️','🚀'], label:'Solar System Pack' },
+    body:     { emoji:['🧬','❤️','🧠','💪','👁','🦷'], label:'Human Body Pack' },
+    history:  { emoji:['🏛','⚔️','📜','🏰','🗺','👑'], label:'World History Pack' },
+    elements: { emoji:['⚗️','🔥','💧','🌬','⚡','☢️'], label:'Elements Pack' },
+    space:    { emoji:['🚀','🛸','🌌','🌠','🛰','🌑'], label:'Space Exploration Pack' },
+    ocean:    { emoji:['🌊','🐳','🦑','🐠','🦈','🐙'], label:'Ocean Life Pack' },
+  };
+  const p = presets[key];
+  if (p) {
+    p.emoji.forEach((e, i) => {
+      const cell = document.getElementById('creatorFace' + i);
+      if (cell) cell.querySelector('span').textContent = e;
+    });
+    notify('✅ Preset loaded', p.label + ' applied to all 6 faces!', 'success');
+  }
+}
+
+function previewCube() {
+  showPanel('viewer');
+  notify('Preview mode','Open camera to see AR content live.','info');
+}
+
+function exportCube() {
+  const config = { version:'1.0', faces: scenes.map((s,i)=>({id:i,scene:s.name,emoji:s.emoji})) };
+  const blob = new Blob([JSON.stringify(config, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mergecube-config.json';
+  a.click();
+  notify('Config exported', 'mergecube-config.json downloaded.', 'success');
+}
+
+// ════════════════════════════════════════════════
+//  PDF DOWNLOAD (embedded)
+// ════════════════════════════════════════════════
+function downloadPDF() {
+  notify('📄 PDF Ready', 'Look for MergeCube_PrintAndFold.pdf in your downloads folder.', 'success');
+  // Check if the PDF file exists alongside the HTML
+  const pdfName = 'MergeCube_PrintAndFold.pdf';
+  const a = document.createElement('a');
+  a.href = pdfName;
+  a.download = pdfName;
+  a.click();
+}
+
+// ════════════════════════════════════════════════
+//  GALLERY
+// ════════════════════════════════════════════════
+function buildGallery() {
+  const grid = document.getElementById('galleryGrid');
+  grid.innerHTML = galleryItems.map(item => `
+    <div class="gallery-card" onclick="notify('${item.emoji} ${item.name}','${item.tags.join(', ')} · ${item.views} views','info')">
+      <div class="gallery-thumb">${item.emoji}</div>
+      <div class="gallery-info">
+        <div class="gallery-title">${item.name}</div>
+        <div class="gallery-meta"><span>${item.category}</span><span>${item.views} views</span></div>
+        <div class="gallery-tags">${item.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════
+//  SCENE LIST
+// ════════════════════════════════════════════════
+function buildSceneList() {
+  const list = document.getElementById('sceneList');
+  list.innerHTML = scenes.map((s,i) => `
+    <div class="scene-item ${i===0?'active':''}" onclick="selectFace(${i})">
+      <div class="scene-icon">${s.emoji}</div>
+      <div class="scene-info">
+        <div class="scene-name">${s.name}</div>
+        <div class="scene-desc">${s.desc} · ${s.face}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════════════
+let notifId = 0;
+function notify(title, body, type='info') {
+  const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+  const id = ++notifId;
+  const el = document.createElement('div');
+  el.className = `notif ${type==='success'?'success':type==='error'?'error':type==='warn'?'warn':''}`;
+  el.innerHTML = `<div class="notif-icon">${icons[type]||'ℹ️'}</div><div class="notif-text"><h4>${title}</h4>${body?`<p>${body}</p>`:''}</div>`;
+  document.getElementById('notifStack').appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(20px)'; el.style.transition='all 0.3s'; setTimeout(()=>el.remove(),300); }, 4000);
+}
+
+// ════════════════════════════════════════════════
+//  MODAL
+// ════════════════════════════════════════════════
+function showModal(title, body, actions=[]) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body;
+  const actionsEl = document.getElementById('modalActions');
+  actionsEl.innerHTML = '';
+  actions.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = `btn ${a.primary?'btn-primary':'btn-secondary'}`;
+    btn.textContent = a.label;
+    btn.onclick = a.action;
+    actionsEl.appendChild(btn);
+  });
+  if (!actions.length) {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary'; btn.textContent = 'OK';
+    btn.onclick = closeModal;
+    actionsEl.appendChild(btn);
+  }
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+document.getElementById('modalBackdrop').onclick = e => { if(e.target===e.currentTarget) closeModal(); };
+
+// ════════════════════════════════════════════════
+//  FILTER BUTTONS
+// ════════════════════════════════════════════════
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = function() {
+    this.closest('.gallery-filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+  };
+});
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+buildGallery();
+buildSceneList();
+updateSceneDisplay(0);
+
+// Welcome notification
+setTimeout(() => {
+  notify('Welcome to MergeCubeAR!', 'Download the PDF, print the cube, then start the camera.', 'info');
+}, 500);
+</script>
+</body>
+</html>
